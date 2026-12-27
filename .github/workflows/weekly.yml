@@ -1,0 +1,20 @@
+name: Weekly blog draft
+on:
+  schedule:
+    - cron: "30 3 * * 1"   # Mondays 9:00 AM India time
+  workflow_dispatch:
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python weekly.py
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
