@@ -3,7 +3,7 @@ from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFont
 
 QUERIES = ["AI skills jobs", "tech hiring", "remote work technology"]
-WP = os.environ["WP_URL"].rstrip("/")
+WP = "https://totala2z.com"
 AUTH = (os.environ["WP_USER"], os.environ["WP_APP_PASSWORD"])
 
 # 1. Google News headlines from the last 7 days
