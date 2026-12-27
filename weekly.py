@@ -1,4 +1,4 @@
-import os, json, requests, feedparser
+import os, json, time, requests, feedparser
 from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFont
 
@@ -21,11 +21,17 @@ so do not invent facts, numbers, quotes or personal experiences. List the source
 Reply with only JSON: {"title": "...", "excerpt": "...", "html": "..."}
 
 """ + "\n".join(news)
-r = requests.post(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-    timeout=300, headers={"x-goog-api-key": os.environ["AI_API_KEY"]},
-    json={"contents": [{"parts": [{"text": prompt}]}],
-          "generationConfig": {"responseMimeType": "application/json"}})
+# Retry when Gemini is busy, then try a second model
+for model in ["gemini-3.8-flash"] * 3 + ["gemini-3.6-flash"] * 3:
+    r = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        timeout=300, headers={"x-goog-api-key": os.environ["AI_API_KEY"]},
+        json={"contents": [{"parts": [{"text": prompt}]}],
+              "generationConfig": {"responseMimeType": "application/json"}})
+    if r.status_code not in (429, 500, 503, 504):
+        break
+    print(model, "busy:", r.status_code, "- retrying in 60 seconds")
+    time.sleep(60)
 r.raise_for_status()
 text = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
 post = json.loads(text[text.find("{"):text.rfind("}") + 1])
