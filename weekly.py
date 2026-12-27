@@ -52,12 +52,24 @@ d.rectangle((80, 100, 280, 112), fill="#fca311")
 img.save("cover.png")
 
 # 4. Save to WordPress as a DRAFT for review
+def wp(path, **kwargs):
+    r = requests.post(f"{WP}/?rest_route=/wp/v2/{path}", auth=AUTH, timeout=60,
+                      allow_redirects=False, **kwargs)
+    try:
+        data = r.json()
+        if r.ok and "id" in data:
+            return data
+    except ValueError:
+        pass
+    print("WordPress status:", r.status_code)
+    print("Redirects to:", r.headers.get("Location"))
+    print("Reply:", r.text[:400])
+    raise SystemExit("WordPress did not accept the request")
+
 with open("cover.png", "rb") as f:
-    m = requests.post(f"{WP}/wp-json/wp/v2/media", auth=AUTH, data=f.read(), timeout=60,
-        headers={"Content-Disposition": "attachment; filename=cover.png", "Content-Type": "image/png"})
-m.raise_for_status()
-p = requests.post(f"{WP}/wp-json/wp/v2/posts", auth=AUTH, timeout=60,
-    json={"title": post["title"], "content": post["html"], "excerpt": post["excerpt"],
-          "status": "draft", "featured_media": m.json()["id"]})
-p.raise_for_status()
-print("Draft created:", p.json()["link"])
+    media = wp("media", data=f.read(),
+               headers={"Content-Disposition": "attachment; filename=cover.png",
+                        "Content-Type": "image/png"})
+draft = wp("posts", json={"title": post["title"], "content": post["html"],
+           "excerpt": post["excerpt"], "status": "draft", "featured_media": media["id"]})
+print("Draft created:", draft["link"])
